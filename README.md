@@ -28,12 +28,15 @@ The VQE encodes each pressure-correction component as `xᵢ = scale · ⟨Zᵢ�
 | `Hybrid.ipynb` | Runs classical vs hybrid comparison and plots |
 | `hybrid_solver.py` | SIMPLE loop + hybrid pressure correction |
 | `vqe_pressure.py` | PennyLane VQE linear-system solver |
+| `results_analysis.py` | Figures, CSV export, execution summary |
 | `requirements.txt` | Python dependencies |
 
 ## Setup
 
+On macOS, use `python3` and `pip3`:
+
 ```bash
-pip install -r requirements.txt
+python3 -m pip install -r requirements.txt
 ```
 
 ## Run
@@ -41,8 +44,11 @@ pip install -r requirements.txt
 **From Python:**
 
 ```bash
-python hybrid_solver.py
+python3 hybrid_solver.py
 ```
+
+This runs classical and hybrid solvers, then writes publication figures and
+`summary.csv` to the `results/` directory automatically.
 
 **From notebook:**
 

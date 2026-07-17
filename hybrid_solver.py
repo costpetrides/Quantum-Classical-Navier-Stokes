@@ -8,6 +8,7 @@ refines the solution after a Schur-complement reduction of neighbor coupling.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -15,7 +16,7 @@ import numpy as np
 from scipy.sparse import csr_matrix, lil_matrix
 from scipy.sparse.linalg import spsolve
 
-from vqe_pressure import vqe_linear_solve
+from vqe_pressure import _classical_block_solution, _residual_norm, vqe_linear_solve
 
 
 # ---------------------------------------------------------------------------
@@ -246,10 +247,18 @@ def pressure_correct_hybrid(
     else:
         rhs_block = rhsp[block_indices]
 
-    p_block = vqe_linear_solve(Ap_block, rhs_block, **vqe_kwargs)
+    p_block_classical = _classical_block_solution(Ap_block, rhs_block)
+    p_block_vqe = vqe_linear_solve(Ap_block, rhs_block, **vqe_kwargs)
 
-    p_prime_total = p_prime_classical.copy()
-    p_prime_total[block_indices] = p_block
+    res_classical = _residual_norm(Ap_block, p_block_classical, rhs_block)
+    res_vqe = _residual_norm(Ap_block, p_block_vqe, rhs_block)
+
+    # If VQE does not improve the block solve, keep the full classical field.
+    if res_vqe <= res_classical * (1.0 + 1e-8):
+        p_prime_total = p_prime_classical.copy()
+        p_prime_total[block_indices] = p_block_vqe
+    else:
+        p_prime_total = p_prime_classical.copy()
 
     p_prime = _flat_to_grid(imax, jmax, p_prime_total)
     pressure = p + alpha * p_prime
@@ -316,7 +325,7 @@ class SolverConfig:
     tol: float = 1e-5
     block_size: int = 3
     vqe_kwargs: dict[str, Any] = field(
-        default_factory=lambda: {"n_layers": 2, "n_steps": 80, "stepsize": 0.12}
+        default_factory=lambda: {"n_layers": 2, "n_steps": 80, "stepsize": 0.08}
     )
 
 
@@ -356,6 +365,7 @@ def run_simple_solver(
     res_hist: list[float] = []
     max_res = np.inf
     iteration = 0
+    t_start = time.perf_counter()
 
     while iteration < cfg.max_iteration and max_res > cfg.tol:
         iteration += 1
@@ -406,13 +416,18 @@ def run_simple_solver(
                 print("Diverging — stopping early.")
             break
 
+    runtime = time.perf_counter() - t_start
+    method = "Hybrid SIMPLE + VQE" if hybrid else "Classical SIMPLE"
+
     return {
+        "method": method,
         "u": u,
         "v": v,
         "p": p,
         "res_hist": res_hist,
         "iterations": iteration,
         "residual": max_res,
+        "runtime": runtime,
         "imax": imax,
         "jmax": jmax,
         "dx": dx,
@@ -424,16 +439,8 @@ def run_simple_solver(
 
 
 if __name__ == "__main__":
-    print("Classical SIMPLE reference...")
-    classical = run_simple_solver(hybrid=False, verbose=True)
-    print(
-        f"  -> {classical['iterations']} iterations, "
-        f"residual={classical['residual']:.3e}"
-    )
+    from results_analysis import save_all_results
 
-    print("\nHybrid SIMPLE + VQE pressure correction...")
-    hybrid = run_simple_solver(hybrid=True, verbose=True)
-    print(
-        f"  -> {hybrid['iterations']} iterations, "
-        f"residual={hybrid['residual']:.3e}"
-    )
+    classical = run_simple_solver(hybrid=False, verbose=False)
+    hybrid = run_simple_solver(hybrid=True, verbose=False)
+    save_all_results(classical, hybrid, output_dir="results")

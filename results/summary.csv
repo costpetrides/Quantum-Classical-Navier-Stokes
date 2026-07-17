@@ -1,0 +1,3 @@
+Method,Iterations,Final residual,Runtime (seconds),Relative error vs classical,Maximum pressure difference,Mean pressure difference,L2 pressure error
+Classical SIMPLE,479,9.899637e-06,4.101,0.000000e+00,0.000000e+00,0.000000e+00,0.000000e+00
+Hybrid SIMPLE + VQE,479,9.899637e-06,427.090,8.689188e-17,7.105427e-15,6.301163e-15,1.893109e-13
