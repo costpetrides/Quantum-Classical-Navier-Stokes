@@ -1,6 +1,6 @@
 # Quantum-Classical Navier-Stokes
 
-A **hybrid quantum–classical solver** for the incompressible Navier–Stokes equations, integrating the **SIMPLE** algorithm with the **Variational Quantum Eigensolver (VQE)** for pressure correction within a computational fluid dynamics (CFD) framework.
+A **hybrid quantum–classical solver** for the incompressible Navier–Stokes equations, integrating the **SIMPLE** algorithm with the **Variational Quantum Eigensolver (VQE)** for pressure correction within a computational fluid dynamics (CFD) framework! 
 
 ## Problem
 
